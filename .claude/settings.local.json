@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(source venv/bin/activate)",
+      "Bash(pip install:*)",
+      "Bash(chmod:*)",
+      "Bash(python:*)",
+      "Bash(curl:*)",
+      "Bash(mysql:*)",
+      "Bash(source:*)",
+      "Bash(open:*)",
+      "Skill(claude-developer-platform)"
+    ]
+  }
+}

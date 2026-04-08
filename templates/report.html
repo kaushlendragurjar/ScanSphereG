@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Report - ScanSphareG{% endblock %}
+
+{% block content %}
+<div class="report-container">
+    <div class="report-header">
+        <div class="report-breadcrumb">
+            <a href="{{ url_for('scan.index') }}">Home</a>
+            <span>/</span>
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('scan.dashboard') }}">Dashboard</a>
+                <span>/</span>
+            {% endif %}
+            <span>Report #{{ scan.id }}</span>
+        </div>
+
+        <div class="report-title-section">
+            <h1 class="report-title">
+                {% if scan.scan_type == 'hash' %}
+                    File Hash Report
+                {% elif scan.scan_type == 'ip' %}
+                    IP Address Report
+                {% else %}
+                    Domain Report
+                {% endif %}
+            </h1>
+            <span class="report-date">Scanned on {{ scan.created_at.strftime('%B %d, %Y at %H:%M UTC') }}</span>
+        </div>
+    </div>
+
+    <div class="report-summary-card">
+        <div class="summary-query">
+            <span class="query-label">{{ scan.scan_type|upper }}</span>
+            <code class="query-value">{{ scan.query_value }}</code>
+        </div>
+
+        <div class="summary-grid">
+            <div class="risk-score-large risk-{{ scan.get_risk_level() }}">
+                <div class="risk-circle">
+                    <span class="risk-value">{{ scan.risk_score }}</span>
+                </div>
+                <span class="risk-label">
+                    {% if scan.get_risk_level() == 'high' %}
+                        High Risk
+                    {% elif scan.get_risk_level() == 'medium' %}
+                        Medium Risk
+                    {% elif scan.get_risk_level() == 'low' %}
+                        Low Risk
+                    {% else %}
+                        Clean
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="detection-breakdown">
+                <div class="breakdown-item malicious">
+                    <span class="breakdown-count">{{ scan.malicious_count }}</span>
+                    <span class="breakdown-label">Malicious</span>
+                    <div class="breakdown-bar">
+                        <div class="bar-fill" style="width: {{ (scan.malicious_count / (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) * 100) if (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                <div class="breakdown-item suspicious">
+                    <span class="breakdown-count">{{ scan.suspicious_count }}</span>
+                    <span class="breakdown-label">Suspicious</span>
+                    <div class="breakdown-bar">
+                        <div class="bar-fill" style="width: {{ (scan.suspicious_count / (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) * 100) if (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                <div class="breakdown-item harmless">
+                    <span class="breakdown-count">{{ scan.harmless_count }}</span>
+                    <span class="breakdown-label">Harmless</span>
+                    <div class="breakdown-bar">
+                        <div class="bar-fill" style="width: {{ (scan.harmless_count / (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) * 100) if (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+                <div class="breakdown-item undetected">
+                    <span class="breakdown-count">{{ scan.undetected_count }}</span>
+                    <span class="breakdown-label">Undetected</span>
+                    <div class="breakdown-bar">
+                        <div class="bar-fill" style="width: {{ (scan.undetected_count / (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) * 100) if (scan.malicious_count + scan.suspicious_count + scan.harmless_count + scan.undetected_count) > 0 else 0 }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% set result = scan.result %}
+
+    {% if result and result.details %}
+        <div class="report-details-card">
+            <h2 class="card-title">Details</h2>
+            <div class="details-grid">
+                {% if scan.scan_type == 'hash' %}
+                    {% if result.details.sha256 %}
+                        <div class="detail-item">
+                            <span class="detail-label">SHA256</span>
+                            <code class="detail-value">{{ result.details.sha256 }}</code>
+                        </div>
+                    {% endif %}
+                    {% if result.details.sha1 %}
+                        <div class="detail-item">
+                            <span class="detail-label">SHA1</span>
+                            <code class="detail-value">{{ result.details.sha1 }}</code>
+                        </div>
+                    {% endif %}
+                    {% if result.details.md5 %}
+                        <div class="detail-item">
+                            <span class="detail-label">MD5</span>
+                            <code class="detail-value">{{ result.details.md5 }}</code>
+                        </div>
+                    {% endif %}
+                    {% if result.details.file_type %}
+                        <div class="detail-item">
+                            <span class="detail-label">File Type</span>
+                            <span class="detail-value">{{ result.details.file_type }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.file_size %}
+                        <div class="detail-item">
+                            <span class="detail-label">File Size</span>
+                            <span class="detail-value">{{ (result.details.file_size / 1024)|round(2) }} KB</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.file_name %}
+                        <div class="detail-item">
+                            <span class="detail-label">File Name</span>
+                            <span class="detail-value">{{ result.details.file_name }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.times_submitted %}
+                        <div class="detail-item">
+                            <span class="detail-label">Times Submitted</span>
+                            <span class="detail-value">{{ result.details.times_submitted }}</span>
+                        </div>
+                    {% endif %}
+                {% elif scan.scan_type == 'ip' %}
+                    {% if result.details.country %}
+                        <div class="detail-item">
+                            <span class="detail-label">Country</span>
+                            <span class="detail-value">{{ result.details.country }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.as_owner %}
+                        <div class="detail-item">
+                            <span class="detail-label">AS Owner</span>
+                            <span class="detail-value">{{ result.details.as_owner }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.asn %}
+                        <div class="detail-item">
+                            <span class="detail-label">ASN</span>
+                            <span class="detail-value">AS{{ result.details.asn }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.reputation %}
+                        <div class="detail-item">
+                            <span class="detail-label">Reputation</span>
+                            <span class="detail-value">{{ result.details.reputation }}</span>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    {% if result.details.registrar %}
+                        <div class="detail-item">
+                            <span class="detail-label">Registrar</span>
+                            <span class="detail-value">{{ result.details.registrar }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.reputation %}
+                        <div class="detail-item">
+                            <span class="detail-label">Reputation</span>
+                            <span class="detail-value">{{ result.details.reputation }}</span>
+                        </div>
+                    {% endif %}
+                    {% if result.details.categories %}
+                        <div class="detail-item">
+                            <span class="detail-label">Categories</span>
+                            <span class="detail-value">
+                                {% for vendor, category in result.details.categories.items() %}
+                                    <span class="category-tag">{{ category }}</span>
+                                {% endfor %}
+                            </span>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if result and result.engines %}
+        <div class="report-engines-card">
+            <h2 class="card-title">Detection Engines</h2>
+            <div class="engines-list">
+                {% for engine in result.engines %}
+                    <div class="engine-item engine-{{ engine.category }}">
+                        <span class="engine-name">{{ engine.engine }}</span>
+                        <span class="engine-result">{{ engine.result or 'Detected' }}</span>
+                        <span class="engine-category {{ engine.category }}">{{ engine.category|capitalize }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="report-actions">
+        <a href="{{ url_for('scan.index') }}" class="btn btn-primary">New Scan</a>
+        {% if current_user.is_authenticated %}
+            <a href="{{ url_for('scan.dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

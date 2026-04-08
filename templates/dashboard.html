@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ScanSphareG{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <div class="dashboard-welcome">
+            <h1>Welcome, {{ current_user.username }}</h1>
+            <p>Your threat intelligence dashboard</p>
+        </div>
+        <div class="dashboard-stats">
+            <div class="stat-card">
+                <span class="stat-number">{{ total_scans }}</span>
+                <span class="stat-label">Total Scans</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="dashboard-main">
+            <div class="card scan-card">
+                <h2 class="card-title">Quick Scan</h2>
+                <div class="scan-tabs">
+                    <button class="scan-tab active" data-type="hash">File Hash</button>
+                    <button class="scan-tab" data-type="ip">IP Address</button>
+                    <button class="scan-tab" data-type="domain">Domain</button>
+                </div>
+
+                <form id="scan-form" class="scan-form">
+                    {{ form.hidden_tag() }}
+                    <input type="hidden" name="scan_type" id="scan-type" value="hash">
+
+                    <div class="scan-input-group">
+                        <input type="text"
+                               name="query"
+                               id="scan-query"
+                               class="scan-input"
+                               placeholder="Enter MD5, SHA1, or SHA256 hash"
+                               required
+                               autocomplete="off">
+                        <button type="submit" class="btn btn-scan" id="scan-btn">
+                            <span class="btn-text">Scan</span>
+                            <span class="btn-loading" style="display: none;">
+                                <span class="spinner"></span>
+                            </span>
+                        </button>
+                    </div>
+
+                    <div class="scan-hints">
+                        <span class="hint" id="hash-hint">Supported: MD5, SHA1, SHA256</span>
+                        <span class="hint" id="ip-hint" style="display: none;">Public IPv4 or IPv6</span>
+                        <span class="hint" id="domain-hint" style="display: none;">e.g., example.com</span>
+                    </div>
+                </form>
+
+                <div id="scan-error" class="scan-error" style="display: none;"></div>
+            </div>
+
+            <div id="results-section" class="card results-card" style="display: none;">
+                <div class="result-header">
+                    <h2 class="card-title">Scan Results</h2>
+                    <span class="result-query" id="result-query"></span>
+                </div>
+
+                <div class="result-summary">
+                    <div class="risk-score-container">
+                        <div class="risk-score-circle" id="risk-circle">
+                            <span class="risk-score-value" id="risk-score">0</span>
+                            <span class="risk-score-label">Risk</span>
+                        </div>
+                    </div>
+
+                    <div class="detection-stats compact">
+                        <div class="stat-item stat-malicious">
+                            <span class="stat-value" id="stat-malicious">0</span>
+                            <span class="stat-label">Malicious</span>
+                        </div>
+                        <div class="stat-item stat-suspicious">
+                            <span class="stat-value" id="stat-suspicious">0</span>
+                            <span class="stat-label">Suspicious</span>
+                        </div>
+                        <div class="stat-item stat-harmless">
+                            <span class="stat-value" id="stat-harmless">0</span>
+                            <span class="stat-label">Harmless</span>
+                        </div>
+                        <div class="stat-item stat-undetected">
+                            <span class="stat-value" id="stat-undetected">0</span>
+                            <span class="stat-label">Undetected</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="result-details" id="result-details"></div>
+                <div class="result-engines" id="result-engines"></div>
+
+                <div class="result-actions">
+                    <button class="btn btn-secondary" onclick="resetScan()">New Scan</button>
+                    <a href="#" class="btn btn-outline" id="view-report-btn" style="display: none;">Full Report</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-sidebar">
+            <div class="card history-card">
+                <div class="card-header">
+                    <h2 class="card-title">Recent Scans</h2>
+                    <div class="search-box">
+                        <input type="text"
+                               id="history-search"
+                               class="search-input"
+                               placeholder="Search history..."
+                               autocomplete="off">
+                    </div>
+                </div>
+
+                <div class="history-filters">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="hash">Hash</button>
+                    <button class="filter-btn" data-filter="ip">IP</button>
+                    <button class="filter-btn" data-filter="domain">Domain</button>
+                </div>
+
+                <div class="history-list" id="history-list">
+                    {% if history %}
+                        {% for scan in history %}
+                            <a href="{{ url_for('scan.report', scan_id=scan.id) }}" class="history-item">
+                                <div class="history-type">
+                                    {% if scan.scan_type == 'hash' %}
+                                        <span class="type-icon">📄</span>
+                                    {% elif scan.scan_type == 'ip' %}
+                                        <span class="type-icon">🌐</span>
+                                    {% else %}
+                                        <span class="type-icon">🔗</span>
+                                    {% endif %}
+                                </div>
+                                <div class="history-info">
+                                    <span class="history-query">{{ scan.query_value[:30] }}{% if scan.query_value|length > 30 %}...{% endif %}</span>
+                                    <span class="history-time">{{ scan.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                                </div>
+                                <div class="history-score risk-{{ scan.get_risk_level() }}">
+                                    {{ scan.risk_score }}
+                                </div>
+                            </a>
+                        {% endfor %}
+                    {% else %}
+                        <div class="history-empty">
+                            <p>No scans yet. Start by scanning a hash, IP, or domain.</p>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if total_pages > 1 %}
+                    <div class="pagination">
+                        {% if page > 1 %}
+                            <a href="{{ url_for('scan.dashboard', page=page-1) }}" class="page-link">&laquo; Prev</a>
+                        {% endif %}
+                        <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
+                        {% if page < total_pages %}
+                            <a href="{{ url_for('scan.dashboard', page=page+1) }}" class="page-link">Next &raquo;</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

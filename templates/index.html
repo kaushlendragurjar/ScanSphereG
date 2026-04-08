@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}ScanSphareG - Threat Intelligence Scanner{% endblock %}
+
+{% block content %}
+
+<!-- ═══════════════════════════════════════════════
+     HERO — Logo Wallpaper + Particles
+════════════════════════════════════════════════ -->
+<div class="hero-section">
+    <!-- Particle canvas background -->
+    <canvas id="hero-particles"></canvas>
+
+    <!-- Large watermark logo behind text -->
+    <img src="{{ url_for('static', filename='images/logo.png') }}"
+         alt="" class="hero-logo-bg" aria-hidden="true">
+
+    <div class="hero-content">
+        <!-- Main logo displayed prominently -->
+        <img src="{{ url_for('static', filename='images/logo.png') }}"
+             alt="ScanSphareG Logo" class="hero-logo-main">
+
+        <h1 class="hero-title">Threat Intelligence Scanner</h1>
+        <p class="hero-subtitle">
+            Analyze files, IPs, and domains for potential threats using VirusTotal &amp; AI
+        </p>
+    </div>
+
+    <!-- Wave divider -->
+    <div class="hero-wave">
+        <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,30 C360,60 1080,0 1440,30 L1440,60 L0,60 Z" fill="#ddeeff"/>
+        </svg>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SCAN SECTION
+════════════════════════════════════════════════ -->
+<div class="scan-section">
+    <div class="scan-container reveal">
+        <div class="scan-tabs">
+            <button class="scan-tab active" data-type="hash">🔍 File Hash</button>
+            <button class="scan-tab" data-type="ip">🌐 IP Address</button>
+            <button class="scan-tab" data-type="domain">🔗 Domain</button>
+        </div>
+
+        <form id="scan-form" class="scan-form">
+            {{ form.hidden_tag() }}
+            <input type="hidden" name="scan_type" id="scan-type" value="hash">
+
+            <div class="scan-input-group">
+                <input type="text"
+                       name="query"
+                       id="scan-query"
+                       class="scan-input"
+                       placeholder="Enter MD5, SHA1, or SHA256 hash"
+                       required
+                       autocomplete="off">
+                <button type="submit" class="btn btn-scan" id="scan-btn">
+                    <span class="btn-text">⚡ Scan</span>
+                    <span class="btn-loading" style="display:none;">
+                        <span class="spinner"></span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="scan-hints">
+                <span class="hint" id="hash-hint">Supported: MD5 (32 chars), SHA1 (40 chars), SHA256 (64 chars)</span>
+                <span class="hint" id="ip-hint"     style="display:none;">Enter a public IPv4 or IPv6 address</span>
+                <span class="hint" id="domain-hint" style="display:none;">Enter a domain name (e.g., example.com)</span>
+            </div>
+        </form>
+
+        <div id="scan-error" class="scan-error" style="display:none;"></div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     RESULTS
+════════════════════════════════════════════════ -->
+<div id="results-section" class="results-section" style="display:none;">
+    <div class="results-container">
+        <div class="result-header">
+            <h2 class="result-title">Scan Results</h2>
+            <span class="result-query" id="result-query"></span>
+        </div>
+
+        <div class="result-summary">
+            <div class="risk-score-container">
+                <div class="risk-score-circle" id="risk-circle">
+                    <span class="risk-score-value" id="risk-score">0</span>
+                    <span class="risk-score-label">Risk Score</span>
+                </div>
+            </div>
+
+            <div class="detection-stats">
+                <div class="stat-item stat-malicious">
+                    <span class="stat-value" id="stat-malicious">0</span>
+                    <span class="stat-label">Malicious</span>
+                </div>
+                <div class="stat-item stat-suspicious">
+                    <span class="stat-value" id="stat-suspicious">0</span>
+                    <span class="stat-label">Suspicious</span>
+                </div>
+                <div class="stat-item stat-harmless">
+                    <span class="stat-value" id="stat-harmless">0</span>
+                    <span class="stat-label">Harmless</span>
+                </div>
+                <div class="stat-item stat-undetected">
+                    <span class="stat-value" id="stat-undetected">0</span>
+                    <span class="stat-label">Undetected</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-details" id="result-details"></div>
+        <div class="result-engines"  id="result-engines"></div>
+
+        <div class="result-actions">
+            <button class="btn btn-secondary" onclick="resetScan()">🔄 New Scan</button>
+            <a href="#" class="btn btn-outline" id="view-report-btn" style="display:none;">📄 View Full Report</a>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     FEATURES
+════════════════════════════════════════════════ -->
+<div class="features-section">
+    <div class="features-container">
+        <h2 class="features-title reveal">Why Use ScanSphareG?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="feature-icon">🔍</span>
+                <h3 class="feature-title">Multi-Type Scanning</h3>
+                <p class="feature-desc">Analyze file hashes, IP addresses, and domains all in one place</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🛡️</span>
+                <h3 class="feature-title">VirusTotal Powered</h3>
+                <p class="feature-desc">Leverage data from 70+ security vendors for comprehensive analysis</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">📊</span>
+                <h3 class="feature-title">Risk Scoring</h3>
+                <p class="feature-desc">Get clear risk scores to quickly assess potential threats</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🤖</span>
+                <h3 class="feature-title">AI Assistant</h3>
+                <p class="feature-desc">CyberGuard AI explains results in 15+ languages instantly</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">👥</span>
+                <h3 class="feature-title">Expert Support</h3>
+                <p class="feature-desc">Connect directly with certified cybersecurity professionals</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🔐</span>
+                <h3 class="feature-title">Secure Platform</h3>
+                <p class="feature-desc">Built with security best practices and data protection</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
